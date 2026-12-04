@@ -250,3 +250,22 @@ export function fakeSupabase(db: PGlite, userId: string, email = "teste@exemplo.
     },
   };
 }
+
+/**
+ * Faz o teste rodar como se hoje fosse `iso` (o relógio continua andando a partir dele).
+ * Para testes com dados de meses fixos: sem isso, eles quebram quando esses meses viram passado
+ * (o site muda o que mostra conforme o mês de hoje: "A pagar", fixos novos só do mês atual em diante...).
+ */
+export function startClockAt(iso: string) {
+  const RealDate = Date;
+  const offset = RealDate.parse(iso) - RealDate.now();
+  globalThis.Date = class TestDate extends RealDate {
+    constructor(...args: unknown[]) {
+      if (args.length === 0) super(RealDate.now() + offset);
+      else super(...(args as [string]));
+    }
+    static now() {
+      return RealDate.now() + offset;
+    }
+  } as DateConstructor;
+}

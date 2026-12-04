@@ -3,9 +3,12 @@
 // Rodar: npm test
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { fakeSupabase, setupDb } from "./helpers.mts";
+import { fakeSupabase, setupDb, startClockAt } from "./helpers.mts";
 
 process.env.TZ = "America/Fortaleza";
+// A planilha de exemplo é de novembro de 2026: o teste roda como se hoje fosse 27/11/2026
+// (a partir de dezembro, novembro vira mês passado e o "A pagar" dele fica vazio).
+startClockAt("2026-11-27T12:00:00-03:00");
 
 const { parseMonthSheet, checkMonth, parseSheetDate, parseBRL } = await import("../lib/import/parse");
 

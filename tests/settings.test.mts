@@ -3,9 +3,12 @@
 // Rodar: npm test
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { fakeSupabase, setupDb } from "./helpers.mts";
+import { fakeSupabase, setupDb, startClockAt } from "./helpers.mts";
 
 process.env.TZ = "America/Fortaleza";
+// Os lançamentos do teste são de nov/2026 a fev/2027: roda como se hoje fosse 26/11/2026
+// (fixo novo só entra do mês atual em diante; a partir de fev/2027, janeiro já seria passado).
+startClockAt("2026-11-26T12:00:00-03:00");
 
 const { guessBank, guessPaymentType, bankById, paymentType, methodColor } = await import("../lib/payment-icons");
 const { searchCategoryIcons, ALL_CATEGORY_ICONS, suggestedSubcategories, DEFAULT_CATEGORIES, guessCategoryIcon } = await import("../lib/category-icons");
