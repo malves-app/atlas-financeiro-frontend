@@ -15,18 +15,20 @@ O que tem:
   **Exportar** baixa uma planilha (CSV, abre no Excel e no Google Sheets) com exatamente o que está na tela: mês, aba,
   filtro, forma de pagamento, categoria e busca.
 - **Fixos**: contas do mês com "pago?", assinaturas e parcelas do cartão com a contagem (ex.: 9/10) e o mês em que
-  terminam. Todo mês novo é montado sozinho a partir dos fixos cadastrados; parcelas acabam na última.
+  terminam. Todo mês novo é montado sozinho a partir dos fixos cadastrados; parcelas acabam na última. Para mudar o
+  valor de todos os meses ou encerrar um fixo, abra um lançamento dele ("Editar ou encerrar este fixo em todos os meses").
 - **Estatísticas**: abre no ano atual (também dá para escolher outro ano ou os últimos 12 meses). Saldo do período,
   quanto você guardou, gráficos de entradas × gastos e do saldo de cada mês, fixos × dia a dia, categorias, formas de
   pagamento, onde você mais gasta, maiores gastos, dia da semana, de onde veio o dinheiro e uma análise em texto
   (média, mediana, desvio padrão, tendência, mês mais caro e projeção do ano). Toque ou passe o mouse nas colunas
   para ver os valores; a tabela mês a mês fica no fim da página.
-- **Metas**: limites de gasto do mês (total, dia a dia, fatura do cartão ou por categoria), limites do ano e metas de
-  guardar dinheiro (quanto sobra no mês ou no ano). A tela mostra quanto ainda dá para gastar (e quanto por dia), o
-  status de cada meta (no caminho, atenção, passou), o histórico dos últimos 6 meses e, nas metas do ano, uma coluna por
-  mês. Ao criar, sugere a média dos últimos meses. Mudar o valor vale do mês na tela em diante (os meses que passaram
-  ficam com o valor antigo). As metas também aparecem no Painel (cartão "Metas" e as metas das categorias em "Por
-  categoria") e na janela de lançar, que mostra como o gasto mexe nas metas do mês antes de salvar.
+- **Meta: limite de gastos do mês** (a única meta; não há mais aba Metas e `/metas` leva ao Painel): quanto gastar no
+  máximo por mês, somando fixos, cartão e dia a dia. Fica no Painel, logo abaixo do saldo: quanto ainda dá para gastar
+  (e quanto por dia), a barra com o "hoje", o status (no caminho, atenção, passou) e o histórico dos últimos 6 meses.
+  Sem limite no mês, o Painel mostra um convite para definir. Ao definir, sugere a média dos últimos meses. Mudar o valor
+  vale do mês na tela em diante (os meses que passaram ficam com o valor antigo). A janela de lançar mostra como o gasto
+  mexe no limite antes de salvar. Metas de outros tipos criadas antes (por categoria, dia a dia, cartão, do ano, guardar)
+  continuam no banco, mas o app não mostra nem cria.
 - **Configurações** (antes "Ajustes"; `/ajustes` leva para cá): visão geral com três partes, cada uma com a sua página de
   detalhes e ações.
   - **Formas de pagamento**: contas e cartões de crédito separados; cada uma com tipo (conta, crédito, débito, Pix, dinheiro,
@@ -36,11 +38,11 @@ O que tem:
   - **Categorias**: categorias amplas com **subcategorias** (Alimentação → Supermercado, Restaurante, Delivery...). Ícone
     escolhido numa lista com busca (sem digitar emoji), também nas subcategorias (que já nascem com um ícone que combine
     com o nome; sem ícone próprio, usam o da categoria). As subcategorias aparecem no lançamento logo abaixo da categoria
-    escolhida (opcional); metas, Painel e Estatísticas continuam somando pela categoria.
+    escolhida (opcional); Painel e Estatísticas continuam somando pela categoria.
   - **Conta**: e-mail do cadastro e sair (senha e dados pessoais virão aqui).
 - **Importar planilha**: fora do menu; só pelo endereço `/configuracoes/importar`.
 - **Criar conta**: tela de cadastro com e-mail e senha. Cada conta tem os próprios dados.
-- Funciona no celular (barra embaixo; Metas, Investimentos e Configurações ficam nos ícones do topo do Painel) e no computador (menu lateral), sempre em
+- Funciona no celular (barra embaixo; Conferir, Investimentos e Configurações ficam nos ícones do topo do Painel) e no computador (menu lateral), sempre em
   uma coluna. Ao ver outro mês, o botão "Voltar para novembro" leva de volta ao mês atual.
 
 ## Configurar o Supabase (uma vez)
@@ -163,7 +165,7 @@ protegida por RLS). Depois de baixar esta versão, rode `npm install` (instala o
 
 ## Estrutura
 
-- `app/`: telas (painel, novo, lançamentos, fixos, estatísticas, metas, investimentos, configurações, login) e `actions.ts` (salvar, excluir, importar, entrar)
+- `app/`: telas (painel, novo, lançamentos, fixos, estatísticas, limite de gastos em `metas/`, investimentos, configurações, login) e `actions.ts` (salvar, excluir, importar, entrar)
 - `proxy.ts`: renova a sessão do Supabase e manda para o login quem não entrou
 - `components/NavState.tsx`, `components/RouteTransition.tsx`, `components/PageSkeletons.tsx`: carregamento na hora do
   toque. Ao clicar num link, a tela já mostra o skeleton do destino (ou abre a janela com o formulário em skeleton) e

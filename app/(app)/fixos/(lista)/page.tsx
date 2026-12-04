@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { GENERATE_MONTHS_AHEAD, getMonth, listCategories, listPaymentMethods, listRecurring, type Entry } from "@/lib/data";
+import { GENERATE_MONTHS_AHEAD, getMonth, listCategories, listPaymentMethods, type Entry } from "@/lib/data";
 import { currentMonth, monthLabel, monthPhrase, shiftMonth, todayISO } from "@/lib/format";
 import { readParams, type SearchParams } from "@/lib/page";
 import { DayBadge, EmptyState, Money, Panel, PaymentTag } from "@/components/ui";
@@ -21,12 +21,7 @@ export default async function Fixos({ searchParams }: { searchParams: SearchPara
   // As formas de pagamento vêm antes das categorias (conta nova: cria as padrão primeiro);
   // o resto busca em paralelo.
   const methodsP = listPaymentMethods();
-  const [methods, summary, categories, recurring] = await Promise.all([
-    methodsP,
-    getMonth(month),
-    methodsP.then(() => listCategories()),
-    listRecurring(),
-  ]);
+  const [methods, summary, categories] = await Promise.all([methodsP, getMonth(month), methodsP.then(() => listCategories())]);
   const catById = new Map(categories.map((c) => [c.id, c]));
   const methodById = new Map(methods.map((m) => [m.id, m]));
   const back = encodeURIComponent(`/fixos?m=${month}${aba !== "contas" ? `&aba=${aba}` : ""}`);
@@ -336,37 +331,6 @@ export default async function Fixos({ searchParams }: { searchParams: SearchPara
             Adicionar fixo ou parcelamento
           </Link>
         </div>
-
-        <Panel>
-          <details>
-            <summary className="cursor-pointer list-none px-4 py-3.5 text-[15px] font-semibold marker:hidden">
-              Todos os fixos cadastrados ({recurring.length})
-              <span className="block text-[13px] font-normal text-ink-3">Para mudar valores de todos os meses ou encerrar um fixo</span>
-            </summary>
-            <ul className="pb-2">
-              {recurring.map((r) => {
-                const lastInstallment = r.installments != null ? shiftMonth(r.startMonth, r.installments - 1) : null;
-                const end = [r.endMonth, lastInstallment].filter(Boolean).sort()[0] ?? null;
-                const ended = end != null && end < month;
-                return (
-                  <li key={r.id}>
-                    <Link href={`/fixos/${r.id}?m=${month}`} className="flex items-center gap-3 px-4 py-2 hover:bg-paper/60">
-                      <div className="min-w-0 flex-1">
-                        <div className={`truncate text-[15px] ${ended ? "text-ink-3 line-through" : "font-medium"}`}>{r.name}</div>
-                        <div className="text-[13px] text-ink-3">
-                          {(r.paymentMethodId != null ? methodById.get(r.paymentMethodId)?.isCredit : r.kind === "cartao") ? "Cartão" : "Conta"}
-                          {r.installments != null ? `, ${r.installments}x` : ", todo mês"}
-                          {end ? `, até ${monthPhrase(end)}` : ""}
-                        </div>
-                      </div>
-                      <Money cents={r.amountCents} className="text-[14px]" />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </details>
-        </Panel>
       </PendingSwap>
     </>
   );

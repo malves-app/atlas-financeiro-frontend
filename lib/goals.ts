@@ -63,6 +63,13 @@ export const KIND_INFO: Record<
 
 export const isGoalKind = (s: string): s is GoalKind => (GOAL_KINDS as string[]).includes(s);
 
+/**
+ * A única meta do app: o limite de gastos do mês (somando fixos, cartão e dia a dia), no Painel.
+ * Os outros tipos continuam aqui só para os cálculos e para metas antigas que estejam no banco; o app não mostra nem cria.
+ */
+export const isSpendingLimit = (g: Pick<Goal, "kind" | "period">) => g.kind === "total" && g.period === "mes";
+export const spendingLimits = <G extends Pick<Goal, "kind" | "period">>(goals: G[]) => goals.filter(isSpendingLimit);
+
 export interface Goal {
   id: number;
   kind: GoalKind;

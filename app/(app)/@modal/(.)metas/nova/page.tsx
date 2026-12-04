@@ -5,12 +5,12 @@ import { SheetHeader } from "@/components/Modal";
 
 export const dynamic = "force-dynamic";
 
-export default async function NovaMetaModal({ searchParams }: { searchParams: SearchParams }) {
-  const { month, get } = await readParams(searchParams);
-  const props = await newGoalFormProps(month, get("tipo") ?? "");
+export default async function NovoLimiteModal({ searchParams }: { searchParams: SearchParams }) {
+  const { month } = await readParams(searchParams);
+  const props = await newGoalFormProps(month);
   return (
     <>
-      <SheetHeader title="Nova meta" />
+      <SheetHeader title="Limite de gastos" />
       <GoalForm {...props} mode="modal" />
     </>
   );

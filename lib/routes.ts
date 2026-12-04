@@ -10,7 +10,6 @@ export type RouteKey =
   | "fixo-novo"
   | "fixo"
   | "estatisticas"
-  | "metas"
   | "meta-nova"
   | "meta"
   | "investimentos"
@@ -37,7 +36,6 @@ const ROUTES: [RegExp, RouteKey][] = [
   [/^\/fixos\/novo\/?$/, "fixo-novo"],
   [/^\/fixos\/\d+\/?$/, "fixo"],
   [/^\/estatisticas\/?$/, "estatisticas"],
-  [/^\/metas\/?$/, "metas"],
   [/^\/metas\/nova\/?$/, "meta-nova"],
   [/^\/metas\/\d+\/?$/, "meta"],
   [/^\/investimentos\/?$/, "investimentos"],

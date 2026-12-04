@@ -17,11 +17,7 @@ export default async function Categorias() {
     <div className="lg:mx-auto lg:max-w-2xl">
       <SettingsTopBar title="Categorias" back="/configuracoes" right={<AddButton href="/configuracoes/categorias/nova" label="Nova categoria" />} />
       <p className="mx-5 -mt-1 mb-4 text-[14px] text-ink-2 lg:mx-1">
-        Categorias amplas com subcategorias dentro (ex.: Alimentação → Supermercado, Restaurante). O limite de cada uma fica em{" "}
-        <Link href="/metas/nova?tipo=categoria" className="font-semibold text-brand">
-          Metas
-        </Link>
-        .
+        Categorias amplas com subcategorias dentro (ex.: Alimentação → Supermercado, Restaurante).
       </p>
 
       <Panel>

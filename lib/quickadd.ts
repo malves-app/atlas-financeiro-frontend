@@ -1,5 +1,4 @@
 import {
-  categoryNames,
   ensureMonthGenerated,
   getIncomeSuggestions,
   getMonthTotals,
@@ -11,28 +10,27 @@ import {
   withSubcategories,
 } from "./data";
 import { currentMonth, shiftMonth, todayISO } from "./format";
-import { goalHints, goalsFor } from "./goals";
+import { goalHints, goalsFor, spendingLimits } from "./goals";
 import type { QuickAddData } from "@/components/QuickAdd";
 
 /** Tudo o que o lançamento rápido precisa (para a janela e para a página /novo). */
 export async function loadQuickAddData(): Promise<QuickAddData> {
   const methodsP = listPaymentMethods();
-  const [methods, categories, subs, suggestions, incomeSuggestions, goals, names] = await Promise.all([
+  const [methods, categories, subs, suggestions, incomeSuggestions, goals] = await Promise.all([
     methodsP,
     methodsP.then(() => listCategoriesByUse()),
     methodsP.then(() => listSubcategories()),
     getSuggestions(),
     getIncomeSuggestions(),
-    listGoals(),
-    categoryNames(),
+    listGoals().then(spendingLimits),
   ]);
-  // Metas de limite do mês atual e do próximo (no cartão, compras depois do fechamento caem no próximo)
+  // Limite de gastos do mês atual e do próximo (no cartão, compras depois do fechamento caem no próximo)
   const months = [currentMonth(), shiftMonth(currentMonth(), 1)];
-  const limited = months.some((m) => goalsFor(goals, m).monthly.some((g) => g.kind !== "guardar"));
+  const limited = months.some((m) => goalsFor(goals, m).monthly.length > 0);
   let hints: QuickAddData["goalHints"] = [];
   if (limited) {
     await Promise.all(months.map((m) => ensureMonthGenerated(m)));
-    hints = goalHints(goals, await getMonthTotals(months[0], months[1]), months, names);
+    hints = goalHints(goals, await getMonthTotals(months[0], months[1]), months, new Map());
   }
   return {
     categories: withSubcategories(categories, subs),

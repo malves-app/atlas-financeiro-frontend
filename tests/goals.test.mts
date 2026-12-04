@@ -165,6 +165,25 @@ const goal = (x: Partial<Goal> & Pick<Goal, "kind" | "targetCents">): Goal => ({
   assert.equal(goalImpact(hints, { month: "2026-12", categoryId: 1, onCard: true, avulso: true, delta: 8000 }).length, 0);
 }
 
+// ---------- só o limite de gastos do mês aparece no app ----------
+{
+  const all = [
+    goal({ kind: "total", targetCents: 500000 }),
+    goal({ kind: "total", period: "ano", targetCents: 6000000, startMonth: "2026-01", endMonth: "2026-12" }),
+    goal({ kind: "categoria", categoryId: 1, targetCents: 60000 }),
+    goal({ kind: "dia_a_dia", targetCents: 200000 }),
+    goal({ kind: "cartao", targetCents: 300000 }),
+    goal({ kind: "guardar", targetCents: 100000 }),
+  ];
+  const limits = g.spendingLimits(all);
+  assert.deepEqual(limits.map((x) => [x.kind, x.period]), [["total", "mes"]], "as outras metas ficam de fora");
+  assert.equal(g.isSpendingLimit({ kind: "total", period: "ano" }), false);
+  // No lançar, só o limite de gastos mexe
+  const hints = goalHints(limits, new Map([T("2026-11", { gastos: 450000, avulso: 100000 })]), ["2026-11"], cats);
+  const imp = goalImpact(hints, { month: "2026-11", categoryId: 1, onCard: true, avulso: true, delta: 80000 });
+  assert.deepEqual(imp.map((r) => [r.kind, r.over]), [["total", true]]);
+}
+
 // ---------- banco: tabela, RLS, fm_month_totals e versões ----------
 {
   const db = await setupDb();
@@ -250,5 +269,5 @@ const goal = (x: Partial<Goal> & Pick<Goal, "kind" | "targetCents">): Goal => ({
   assert.equal(totalsFromRows([{ month: "2026-01", kind: "entrada", category_id: null, on_card: false, total: "5" }]).get("2026-01")!.entradas, 5);
 }
 
-console.log("✓ metas ok: status, frases, ano, histórico com versões, impacto de um gasto, banco com RLS");
+console.log("✓ metas ok: status, frases, ano, histórico com versões, impacto de um gasto, só o limite de gastos no app, banco com RLS");
 process.exit(0);

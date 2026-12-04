@@ -4,8 +4,8 @@ import { formatBRL0, goalImpact, monthNameLower, type GoalHint } from "@/lib/goa
 import { TargetGlyph } from "./PageHeaders";
 
 /**
- * No lançar gasto: como o gasto mexe nas metas do mês (a da categoria, do dia a dia, do cartão e do total).
- * A barra mostra o que já foi usado e, em outra cor, o que este gasto acrescenta. Some sem metas afetadas.
+ * No lançar gasto: como o gasto mexe no limite de gastos do mês. A barra mostra o que já foi usado e, em outra cor,
+ * o que este gasto acrescenta. Aparece quando há limite e um valor digitado.
  */
 export function GoalImpact({
   hints,
@@ -23,15 +23,15 @@ export function GoalImpact({
   delta: number;
 }) {
   const rows = goalImpact(hints, { month, categoryId, onCard, avulso, delta })
-    // sem valor digitado, só a meta da categoria escolhida (como ela está agora)
-    .filter((r) => delta !== 0 || r.kind === "categoria")
-    .slice(0, 2);
+    // sem valor digitado, nada a mostrar
+    .filter(() => delta !== 0)
+    .slice(0, 1);
   if (!rows.length) return null;
   return (
     <div aria-live="polite" className="rounded-2xl bg-surface px-4 py-3 ring-1 ring-line/70">
       <p className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold tracking-wide text-ink-3 uppercase">
         <TargetGlyph className="size-3.5" width={2.2} />
-        Metas de {monthNameLower(month)}
+        Limite de gastos de {monthNameLower(month)}
       </p>
       <ul className="space-y-3">
         {rows.map((r) => {

@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatBRL, formatShortDate, isMonth, monthPhrase, parseAmountInput, referenceMonth, currentMonth, todayISO } from "@/lib/format";
 import * as inv from "@/lib/investments-data";
 import { isInvestmentKind, isMoveKind, position } from "@/lib/investments";
-import { findConflict, isGoalKind, KIND_INFO } from "@/lib/goals";
+import { findConflict, isSpendingLimit } from "@/lib/goals";
 import { importFromGoogleSheet, type ImportReport } from "@/lib/import/sheet";
 import { isPaymentType } from "@/lib/payment-icons";
 
@@ -225,61 +225,46 @@ export async function endRecurringAction(f: FormData) {
   done(`/fixos?m=${str(f, "month") || currentMonth()}&ok=encerrado`);
 }
 
-/* ---------- metas ---------- */
+/* ---------- meta: limite de gastos do mês ---------- */
 
 export async function saveGoal(_: FormState, f: FormData): Promise<FormState> {
   const id = optInt(f, "id");
   const target = parseAmountInput(str(f, "amount"));
   const month = isMonth(str(f, "month")) ? str(f, "month") : currentMonth();
-  if (target == null || target <= 0) return { error: "Informe o valor da meta." };
+  if (target == null || target <= 0) return { error: "Informe o valor do limite." };
 
   if (id) {
     const goal = await data.getGoal(id);
-    if (!goal) return { error: "Essa meta não existe mais." };
-    // Meta do mês: o valor novo vale a partir do mês na tela (os anteriores ficam com o antigo)
+    if (!goal || !isSpendingLimit(goal)) return { error: "Esse limite não existe mais." };
+    // O valor novo vale a partir do mês na tela (os anteriores ficam com o antigo)
     await data.updateGoal(id, target, month);
-    done(`/metas?m=${month}&ok=meta`);
+    done(`/?m=${month}&ok=meta`);
   }
 
-  const kind = str(f, "kind");
-  if (!isGoalKind(kind)) return { error: "Escolha o tipo de meta." };
-  const period = str(f, "period") === "ano" && KIND_INFO[kind].annual ? "ano" : "mes";
-  const categoryId = kind === "categoria" ? optInt(f, "categoryId") : null;
-  if (kind === "categoria" && !categoryId) return { error: "Escolha a categoria." };
-  const year = optInt(f, "year") ?? Number(month.slice(0, 4));
-  if (period === "ano" && (year < 2000 || year > 2100)) return { error: "Escolha o ano." };
-  const goal = {
-    kind,
-    period,
-    categoryId,
-    targetCents: target,
-    startMonth: period === "ano" ? `${year}-01` : month,
-    endMonth: period === "ano" ? `${year}-12` : null,
-  } as const;
+  // A única meta do app: o limite de gastos do mês, valendo do mês na tela em diante
+  const goal = { kind: "total", period: "mes", categoryId: null, targetCents: target, startMonth: month, endMonth: null } as const;
   const twin = findConflict(await data.listGoals(), goal);
   if (twin)
     return {
       error:
-        twin.period === "mes" && twin.startMonth > goal.startMonth
-          ? `Você já tem essa meta a partir de ${monthPhrase(twin.startMonth)}. Abra ela em Metas, naquele mês, para mudar o valor ou o início.`
-          : "Você já tem essa meta. Abra ela na lista de metas para mudar o valor.",
+        twin.startMonth > goal.startMonth
+          ? `Você já tem um limite de gastos a partir de ${monthPhrase(twin.startMonth)}. Abra ele no Painel, naquele mês, para mudar o valor.`
+          : "Você já tem um limite de gastos neste mês. Use o Editar do Painel para mudar o valor.",
     };
   await data.createGoal(goal);
-  if (isModal(f)) return modalDone(f); // janela: fecha e a página de baixo se atualiza
-  // Meta de outro ano: abre a tela em janeiro daquele ano, onde ela aparece
-  const view = period === "ano" && String(year) !== month.slice(0, 4) ? `${year}-01` : month;
-  done(`/metas?m=${view}&ok=meta`);
+  if (isModal(f)) return modalDone(f); // janela: fecha e o Painel se atualiza
+  done(`/?m=${month}&ok=meta`);
 }
 
 export async function endGoalAction(f: FormData) {
   const id = optInt(f, "id");
   const month = isMonth(str(f, "month")) ? str(f, "month") : currentMonth();
   if (id) await data.endGoal(id, month);
-  done(`/metas?m=${month}&ok=meta-encerrada`);
+  done(`/?m=${month}&ok=meta-encerrada`);
 }
 
 /* ---------- investimentos ---------- */
-// À parte do resto: não mexe no saldo do mês, nas metas nem nas estatísticas.
+// À parte do resto: não mexe no saldo do mês, no limite de gastos nem nas estatísticas.
 
 export async function saveInvestment(_: FormState, f: FormData): Promise<FormState> {
   const id = optInt(f, "id");
@@ -375,7 +360,6 @@ export async function saveCategory(_: FormState, f: FormData): Promise<FormState
   if ([...emoji].length > 8) return { error: "Escolha um ícone da lista." };
   let categoryId: number;
   try {
-    // O valor previsto por mês agora é uma meta da categoria (tela Metas)
     categoryId = await data.upsertCategory({ id, name, emoji });
   } catch (e) {
     return { error: isDuplicate(e) ? "Já existe uma categoria com esse nome." : "Não consegui salvar a categoria." };

@@ -1,6 +1,6 @@
 import { Modal } from "@/components/Modal";
 
-// Nova meta aberta a partir de qualquer tela: janela no computador, folha que sobe no celular.
-export default function NovaMetaModalLayout({ children }: { children: React.ReactNode }) {
-  return <Modal label="Nova meta">{children}</Modal>;
+// Limite de gastos aberto a partir do Painel: janela no computador, folha que sobe no celular.
+export default function NovoLimiteModalLayout({ children }: { children: React.ReactNode }) {
+  return <Modal label="Limite de gastos">{children}</Modal>;
 }

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  categoryNames,
   getMonth,
   getMonthTotals,
   hasAnyData,
@@ -9,13 +8,14 @@ import {
   listPaymentMethods,
   monthTotalsOf,
 } from "@/lib/data";
-import { goalBoard, goalsFor, type MonthTotals } from "@/lib/goals";
+import { goalProgress, goalsFor, spendingLimits } from "@/lib/goals";
 import { GoalsPanel } from "@/components/GoalsPanel";
 import {
   currentMonth,
   formatShortDate,
   monthLabel,
   monthPhrase,
+  shiftMonth,
   todayISO,
 } from "@/lib/format";
 import { readParams, type SearchParams } from "@/lib/page";
@@ -52,13 +52,14 @@ export default async function Painel({
 }) {
   const { month } = await readParams(searchParams);
   // Tudo de uma vez: as consultas não dependem umas das outras
-  const [methods, categories, summary, anyData, goals, names] = await Promise.all([
+  const [methods, categories, summary, anyData, goals, history] = await Promise.all([
     listPaymentMethods(),
     listCategories(),
     getMonth(month),
     hasAnyData(),
     listGoals(),
-    categoryNames(),
+    // Os 6 meses antes deste: o histórico do limite de gastos
+    getMonthTotals(shiftMonth(month, -6), shiftMonth(month, -1)),
   ]);
   const { totals } = summary;
   const catById = new Map(categories.map((c) => [c.id, c]));
@@ -78,17 +79,18 @@ export default async function Painel({
     methods,
   });
 
-  // Metas do mês (e do ano, que somam os meses de janeiro até hoje)
-  const year = month.slice(0, 4);
-  const nowMonth = currentMonth();
-  const goalTotals: Map<string, MonthTotals> = goalsFor(goals, month).annual.length
-    ? await getMonthTotals(`${year}-01`, `${year}-12` < nowMonth ? `${year}-12` : nowMonth)
-    : new Map();
-  goalTotals.set(month, monthTotalsOf(summary));
-  const board = goalBoard(goals, { month, today, totals: goalTotals, categories: names });
-  const categoryGoal = new Map(
-    board.monthly.filter((p) => p.goal.kind === "categoria").map((p) => [p.goal.categoryId, p.target]),
-  );
+  // Meta: só o limite de gastos do mês (com o histórico dos meses anteriores)
+  const limits = spendingLimits(goals);
+  const limitGoal = goalsFor(limits, month).monthly[0];
+  const limit = limitGoal
+    ? goalProgress(limitGoal, {
+        month,
+        today,
+        totals: new Map(history).set(month, monthTotalsOf(summary)),
+        categories: new Map(),
+        allGoals: limits,
+      })
+    : undefined;
 
   const recent = summary.entries
     .filter((e) => e.kind === "avulso")
@@ -160,7 +162,6 @@ export default async function Painel({
         emoji: cat?.emoji ?? "🏷️",
         total: c.total,
         count: c.count,
-        budget: categoryGoal.get(c.categoryId) ?? null,
       };
     });
 
@@ -282,7 +283,7 @@ export default async function Painel({
           <div className="contents">
             {/* A pagar */}
             {summary.pending.length > 0 ? (
-              <Panel className="order-2">
+              <Panel className="order-3">
                 <SectionTitle
                   right={
                     <span className="text-[13px] text-ink-3">
@@ -369,7 +370,7 @@ export default async function Painel({
             ) : (
               isCurrent &&
               summary.entries.some((e) => e.kind === "fixo") && (
-                <Panel className="order-2 flex items-center gap-3 px-4 py-4">
+                <Panel className="order-3 flex items-center gap-3 px-4 py-4">
                   <span
                     className="grid size-10 place-items-center rounded-full bg-brand-soft text-brand"
                     aria-hidden
@@ -400,12 +401,12 @@ export default async function Painel({
               )
             )}
 
-            {/* Metas: as mais urgentes primeiro; sem metas, no mês atual, um convite */}
+            {/* Meta (limite de gastos do mês): logo abaixo do saldo; sem limite, do mês atual em diante, um convite */}
             <GoalsPanel
               month={month}
-              items={[...board.monthly, ...board.annual]}
-              invite={isCurrent && anyData}
-              className="order-3"
+              limit={limit}
+              invite={anyData && month >= currentMonth()}
+              className="order-2"
             />
 
             {/* Para onde foi */}
